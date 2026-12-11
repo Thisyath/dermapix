@@ -8,6 +8,8 @@ const email = ref('')
 const message = ref('')
 const errors = ref<{ name?: string; email?: string; message?: string }>({})
 const submitted = ref(false)
+const sending = ref(false)
+const sendError = ref<string | null>(null)
 
 function validate() {
   const e: typeof errors.value = {}
@@ -18,13 +20,45 @@ function validate() {
   return Object.keys(e).length === 0
 }
 
-function submit() {
+async function submit() {
   if (!validate()) return
-  submitted.value = true
-  name.value = ''
-  email.value = ''
-  message.value = ''
-  errors.value = {}
+  sending.value = true
+  sendError.value = null
+  try {
+    const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID
+    const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID
+    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY
+    if (!serviceId || !templateId || !publicKey) {
+      sendError.value = 'EmailJS belum dikonfigurasi (cek .env).'
+      return
+    }
+    const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        service_id: serviceId,
+        template_id: templateId,
+        user_id: publicKey,
+        template_params: {
+          name: name.value,
+          email: email.value,
+          message: message.value,
+          title: 'Pesan dari website DermaPiX',
+          time: new Date().toLocaleString('id-ID'),
+        },
+      }),
+    })
+    if (!res.ok) throw new Error('Gagal mengirim')
+    submitted.value = true
+    name.value = ''
+    email.value = ''
+    message.value = ''
+    errors.value = {}
+  } catch {
+    sendError.value = 'Pesan gagal dikirim. Coba lagi nanti.'
+  } finally {
+    sending.value = false
+  }
 }
 </script>
 
@@ -62,9 +96,12 @@ function submit() {
       />
       <p v-if="errors.message" class="mt-1 text-xs text-error">{{ errors.message }}</p>
     </div>
-    <Button type="submit" variant="primary" class="w-full">Kirim Tanggapan</Button>
+    <Button type="submit" variant="primary" class="w-full" :disabled="sending">
+      {{ sending ? 'Mengirim...' : 'Kirim Tanggapan' }}
+    </Button>
     <p v-if="submitted" class="text-sm text-success">
-      Pesan tercatat (simulasi). Prototipe tidak mengirim ke server. Terima kasih!
+      Pesan terkirim. Terima kasih!
     </p>
+    <p v-if="sendError" class="text-sm text-error">{{ sendError }}</p>
   </form>
 </template>

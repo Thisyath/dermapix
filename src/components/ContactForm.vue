@@ -25,7 +25,11 @@ async function submit() {
   sending.value = true
   sendError.value = null
   try {
-    const contactEmail = import.meta.env.VITE_CONTACT_EMAIL || '11241083@student.itk.ac.id'
+    const contactEmail = import.meta.env.VITE_CONTACT_EMAIL
+    if (!contactEmail) {
+      sendError.value = 'Email tujuan belum dikonfigurasi (VITE_CONTACT_EMAIL).'
+      return
+    }
     const res = await fetch(`https://formsubmit.co/ajax/${contactEmail}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },

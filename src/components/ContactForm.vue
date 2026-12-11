@@ -44,6 +44,7 @@ async function submit() {
           email: email.value,
           message: message.value,
           title: 'Pesan dari website DermaPiX',
+          time: new Date().toLocaleString('id-ID'),
         },
       }),
     })

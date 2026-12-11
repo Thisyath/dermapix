@@ -25,19 +25,26 @@ async function submit() {
   sending.value = true
   sendError.value = null
   try {
-    const contactEmail = import.meta.env.VITE_CONTACT_EMAIL
-    if (!contactEmail) {
-      sendError.value = 'Email tujuan belum dikonfigurasi (VITE_CONTACT_EMAIL).'
+    const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID
+    const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID
+    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY
+    if (!serviceId || !templateId || !publicKey) {
+      sendError.value = 'EmailJS belum dikonfigurasi (cek .env).'
       return
     }
-    const res = await fetch(`https://formsubmit.co/ajax/${contactEmail}`, {
+    const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        name: name.value,
-        email: email.value,
-        message: message.value,
-        _subject: 'Pesan dari website DermaPiX',
+        service_id: serviceId,
+        template_id: templateId,
+        user_id: publicKey,
+        template_params: {
+          name: name.value,
+          email: email.value,
+          message: message.value,
+          title: 'Pesan dari website DermaPiX',
+        },
       }),
     })
     if (!res.ok) throw new Error('Gagal mengirim')

@@ -8,6 +8,8 @@ const email = ref('')
 const message = ref('')
 const errors = ref<{ name?: string; email?: string; message?: string }>({})
 const submitted = ref(false)
+const sending = ref(false)
+const sendError = ref<string | null>(null)
 
 function validate() {
   const e: typeof errors.value = {}
@@ -18,13 +20,33 @@ function validate() {
   return Object.keys(e).length === 0
 }
 
-function submit() {
+async function submit() {
   if (!validate()) return
-  submitted.value = true
-  name.value = ''
-  email.value = ''
-  message.value = ''
-  errors.value = {}
+  sending.value = true
+  sendError.value = null
+  try {
+    const contactEmail = import.meta.env.VITE_CONTACT_EMAIL || '11241083@student.itk.ac.id'
+    const res = await fetch(`https://formsubmit.co/ajax/${contactEmail}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        name: name.value,
+        email: email.value,
+        message: message.value,
+        _subject: 'Pesan dari website DermaPiX',
+      }),
+    })
+    if (!res.ok) throw new Error('Gagal mengirim')
+    submitted.value = true
+    name.value = ''
+    email.value = ''
+    message.value = ''
+    errors.value = {}
+  } catch {
+    sendError.value = 'Pesan gagal dikirim. Coba lagi nanti.'
+  } finally {
+    sending.value = false
+  }
 }
 </script>
 
@@ -62,9 +84,12 @@ function submit() {
       />
       <p v-if="errors.message" class="mt-1 text-xs text-error">{{ errors.message }}</p>
     </div>
-    <Button type="submit" variant="primary" class="w-full">Kirim Tanggapan</Button>
+    <Button type="submit" variant="primary" class="w-full" :disabled="sending">
+      {{ sending ? 'Mengirim...' : 'Kirim Tanggapan' }}
+    </Button>
     <p v-if="submitted" class="text-sm text-success">
-      Pesan tercatat (simulasi). Prototipe tidak mengirim ke server. Terima kasih!
+      Pesan terkirim. Terima kasih!
     </p>
+    <p v-if="sendError" class="text-sm text-error">{{ sendError }}</p>
   </form>
 </template>

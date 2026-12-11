@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-primary: #78a4cb;
+    --color-primary-hover: #6a96bd;
+    --color-secondary: #95bdd7;
+    --color-accent: #f9e8a2;
+    --color-bg: #ffffff;
+    --color-bg-alt: #f8fbfc;
+    --color-text: #263746;
+    --color-text-secondary: #5a6b7a;
+    --color-border: #e2e8f0;
+    --color-error: #e53e3e;
+    --color-success: #38a169;
+    --color-warning: #dd6b20;
+    --transition-fast: 150ms ease;
+    --transition-normal: 250ms ease;
+    --transition-slow: 350ms ease;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    color: #263746;
+    background-color: #ffffff;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8;
+  }
+  .section-pad {
+    @apply py-12 md:py-16 lg:py-20;
+  }
+  .card {
+    @apply rounded-xl border border-border-default bg-white p-5 md:p-6;
+  }
+  .panel {
+    @apply rounded-xl border border-border-default bg-off-white p-5 md:p-6;
+  }
+  .icon-box {
+    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-light-aqua p-2;
+  }
+}

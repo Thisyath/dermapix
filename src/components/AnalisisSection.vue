@@ -5,6 +5,9 @@ import Button from '@/components/Button.vue'
 import AppIcon from '@/components/AppIcon.vue'
 
 const mode = ref<'idle' | 'camera' | 'upload'>('idle')
+const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+const selectedFile = ref<File | null>(null)
+const apiError = ref<string | null>(null)
 const previewUrl = ref<string | null>(null)
 const videoEl = ref<HTMLVideoElement | null>(null)
 const stream = ref<MediaStream | null>(null)
@@ -35,6 +38,9 @@ function capturePhoto() {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   ctx.drawImage(videoEl.value, 0, 0)
+  canvas.toBlob((blob) => {
+    if (blob) selectedFile.value = new File([blob], 'capture.jpg', { type: 'image/jpeg' })
+  }, 'image/jpeg')
   previewUrl.value = canvas.toDataURL('image/jpeg')
   stopCamera()
   mode.value = 'upload'
@@ -73,6 +79,7 @@ function onFileChange(e: Event) {
     mode.value = 'upload'
   }
   reader.readAsDataURL(file)
+  selectedFile.value = file
 }
 
 function resetPhoto() {
@@ -80,6 +87,8 @@ function resetPhoto() {
   result.value = null
   mode.value = 'idle'
   uploadWarning.value = null
+  selectedFile.value = null
+  apiError.value = null
   if (fileInput.value) fileInput.value.value = ''
 }
 
@@ -87,10 +96,29 @@ async function startAnalysis() {
   if (!previewUrl.value) return
   analyzing.value = true
   result.value = null
-  await new Promise((r) => setTimeout(r, 1500))
-  const idx = Math.floor(Math.random() * LESIONS.length)
-  result.value = { lesion: LESIONS[idx], score: 72 + Math.floor(Math.random() * 24) }
-  analyzing.value = false
+  apiError.value = null
+  try {
+    if (selectedFile.value) {
+      const form = new FormData()
+      form.append('file', selectedFile.value)
+      const res = await fetch(`${apiUrl}/predict`, { method: 'POST', body: form })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      const lesion = LESIONS.find((l) => l.code === data.code) || LESIONS[0]
+      result.value = { lesion, score: Math.round(data.score) }
+    } else {
+      await new Promise((r) => setTimeout(r, 1500))
+      const idx = Math.floor(Math.random() * LESIONS.length)
+      result.value = { lesion: LESIONS[idx], score: 72 + Math.floor(Math.random() * 24) }
+    }
+  } catch (e) {
+    apiError.value = 'Backend tidak tersedia; menampilkan hasil simulasi.'
+    await new Promise((r) => setTimeout(r, 800))
+    const idx = Math.floor(Math.random() * LESIONS.length)
+    result.value = { lesion: LESIONS[idx], score: 72 + Math.floor(Math.random() * 24) }
+  } finally {
+    analyzing.value = false
+  }
 }
 
 function analyzeAnother() {
@@ -142,6 +170,7 @@ onBeforeUnmount(() => stopCamera())
           </div>
 
           <p v-if="cameraError" class="text-sm text-error">{{ cameraError }}</p>
+          <p v-if="apiError" class="text-sm text-warning-text">{{ apiError }}</p>
           <p
             v-if="uploadWarning"
             class="rounded-lg border border-warning-bg bg-warning-bg px-3 py-2 text-sm font-medium text-warning-text"
@@ -203,7 +232,8 @@ onBeforeUnmount(() => stopCamera())
             </li>
           </ul>
           <p class="text-sm leading-[1.6] text-text-secondary">
-            Foto contoh tidak dikirim atau disimpan. Tidak ada pemrosesan model pada prototipe ini.
+            Foto contoh tidak dikirim atau disimpan permanen. Analisis menggunakan model hybrid
+            (ResNet50 + fitur klasik) melalui backend lokal; hasil bukan diagnosis medis.
           </p>
         </div>
 
